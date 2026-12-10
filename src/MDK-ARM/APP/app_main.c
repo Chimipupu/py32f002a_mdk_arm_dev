@@ -66,12 +66,15 @@ static void cmd_help(uint8_t *p_arg)
     DBG_PRINTF("Copyright (c) 2026 Chimipupu All Rights Reserved.\r\n");
     DBG_PRINTF("Clock: %d MHz\r\n", SystemCoreClock / 1000000);
     DBG_PRINTF("Flash: 32KB, SRAM: 4KB\r\n");
-    DBG_PRINTF("Cmd: %d\r\n", g_dbg_cmd_tbl_size);
+
+    DBG_PRINTF("Cmd(%d): ", g_dbg_cmd_tbl_size);
 
     for(i = 0; i < g_dbg_cmd_tbl_size; i++)
     {
-        DBG_PRINTF("No.%d: %s\r\n", i, g_dbg_cmd_tbl[i].p_cmd_str);
+        DBG_PRINTF("%s ", g_dbg_cmd_tbl[i].p_cmd_str);
     }
+
+    DBG_PRINTF("\r\n", i, g_dbg_cmd_tbl[i].p_cmd_str);
 }
 
 static void cmd_rst(uint8_t *p_arg)
