@@ -30,14 +30,6 @@
 
 ## 開発環境
 
-### H/W
-
-- 評価基板
-  - (TBD)
-  - ※基板完成まではブレッドボード
-
-### S/W
-
 - IDE
   - [ARM μVison V5.43.1.0](https://www.mounriver.com/download)🔗
 - SDK
@@ -48,31 +40,20 @@
   - 通常 ... `-Oz` (サイズ優先の最適化)
   - デバッグ中 ... `-O0` (最適化なし)
 
-<div align="center">
-  <img width="500 " src="/doc/uvison5_py32f002a_yool_version.png">
-</div>
-
 ### デバッガ
-
-- [WCH-LinkE Ver1.3](https://akizukidenshi.com/catalog/g/g118065)🔗
-  - 1). CMSIS-DAPにするためにARMモードで起動！
-  - 2). デバッガの青と赤色のLEDが点灯してること！
-  - 3).デバッグはJTAGではなくSWDであること！
-
-SWD
-
-- [WCH-LinkE <--> PY32F002A]
-  - SWDIO <--> PD13ピン (IC 2番目のピン)
-  - SWCLK <--> PA14ピン (IC 3番目のピン)
-  - GND <--> GND
-
- UART
-
-- [WCH-LinkE <--> PY32F002A]
-  - RX <--> PA2ピン(TX)　(IC 13番目のピン)
-  - TX <--> PA3ピン(RX)　(IC 14番目のピン)
-  - GND <--> GND
 
 <div align="center">
   <img width="400" src="/doc/py32f002a_pin_info.png">
 </div>
+
+| CMSYS-DAP | PY32F002A|
+|---|---|
+| SWDIO | SWD (PD2)|
+| SWCLK | SWC (PA3)|
+| GND | GND |
+
+| CMSYS-DAP | PY32F002A|
+|---|---|
+| RX | UART TX (PA2)|
+| TX | UART RX (PA3)|
+| GND | GND |
