@@ -61,12 +61,12 @@ static void cmd_help(uint8_t *p_arg)
 {
     uint8_t i;
 
-    DBG_PRINTF("PY32F002A Develop F/W Ver 0.1\r\n");
+    DBG_PRINTF("PY32F002A Develop F/W Ver 0.1_2026/12/11\r\n");
     DBG_PRINTF("Chimipupu(https://github.com/Chimipupu)\r\n");
     DBG_PRINTF("Copyright (c) 2026 Chimipupu All Rights Reserved.\r\n");
-    DBG_PRINTF("[DEBUG] Clock: %d MHz\r\n", SystemCoreClock / 1000000);
-    DBG_PRINTF("[DEBUG] Flash: 16(32) KB, SRAM: 3(4) KB\r\n");
-    DBG_PRINTF("Available Commands: %d\r\n", g_dbg_cmd_tbl_size);
+    DBG_PRINTF("Clock: %d MHz\r\n", SystemCoreClock / 1000000);
+    DBG_PRINTF("Flash: 32KB, SRAM: 4KB\r\n");
+    DBG_PRINTF("Cmd: %d\r\n", g_dbg_cmd_tbl_size);
 
     for(i = 0; i < g_dbg_cmd_tbl_size; i++)
     {
@@ -137,9 +137,12 @@ static void dbg_cmd_exec(uint8_t *p_buf)
                 g_dbg_cmd_tbl[i].p_callback((uint8_t *)p_arg);
             }
             DBG_PRINTF("\n> ");
-            break;
+            return;
         }
     }
+
+    DBG_PRINTF("?\r\n");
+    DBG_PRINTF("> ");
 }
 #endif // DEBUG_UART_USE
 
