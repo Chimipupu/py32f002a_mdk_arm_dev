@@ -92,7 +92,7 @@ static void cmd_cls(uint8_t *p_arg)
 static void cmd_dbg(uint8_t *p_arg)
 {
     DBG_PRINTF("[DEBUG] DBG Command\r\n");
-    // TODO:
+    dbg_test();
 }
 
 static void cmd_reg(uint8_t *p_arg)
@@ -192,10 +192,7 @@ void app_main(void)
     }
 #endif // DEBUG_UART_USE
 
-#ifdef DEBUG_TEST
-    dbg_test_main();
-#endif // DEBUG_TEST
-
     // ステートマシーン メイン
     sm_main();
 }
+// -----------------------------------------------------------

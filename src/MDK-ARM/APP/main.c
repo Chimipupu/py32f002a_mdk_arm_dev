@@ -498,7 +498,12 @@ static void APP_ConfigUsart(USART_TypeDef *USARTx)
 
     LL_USART_DisableSCLKOutput(USARTx);
 
+#if 1
+    usart_init.BaudRate            = 921600U;
+#else
     usart_init.BaudRate            = 115200U;
+#endif
+
     usart_init.DataWidth           = LL_USART_DATAWIDTH_8B;
     usart_init.StopBits            = LL_USART_STOPBITS_1;
     usart_init.Parity              = LL_USART_PARITY_NONE;
