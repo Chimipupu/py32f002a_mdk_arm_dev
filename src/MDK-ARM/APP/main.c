@@ -53,10 +53,8 @@ uint8_t aShowTime[50] = {0};
 
 bool g_is_rtc_alarm = false;
 
-// volatile uint8_t g_uart_tx_buf[UART_BUF_SIZE] = {0};
-// volatile uint32_t g_idx_uart_tx_buf = 0;
 volatile uint8_t g_uart_rx_buf[UART_BUF_SIZE] = {0};
-volatile uint32_t g_idx_uart_rx_buf = 0;
+volatile uint8_t g_idx_uart_rx_buf = 0;
 volatile bool g_uart_rx_done_flg = false;
 
 #define BUFFER_SIZE       32
@@ -90,23 +88,33 @@ static void APP_UpadateRtcDateStruct(void);
 // -----------------------------------------------------------
 
 #if defined(DEBUG_PRINTF_USE)
-void DBG_UART_PRINTF(const char *format, ...)
+static char s_dbg_buf[128];
+void DBG_UART_PRINTF(const char *p_format, ...)
 {
-    char buffer[256];
     va_list args;
-    int len;
+    int32_t len;
+    int32_t send_len;
+    int32_t i;
 
-    va_start(args, format);
-    len = vsnprintf(buffer, sizeof(buffer), format, args);
+    va_start(args, p_format);
+    len = vsnprintf(s_dbg_buf, sizeof(s_dbg_buf), p_format, args);
     va_end(args);
 
-    for (int i = 0; i < len && i < sizeof(buffer); i++)
+    if (len <= 0) {
+        return;
+    }
+
+    send_len = (len < (int32_t)sizeof(s_dbg_buf)) ? len : (int32_t)(sizeof(s_dbg_buf) - 1);
+
+    for (i = 0; i < send_len; i++)
     {
-        while (!LL_USART_IsActiveFlag_TXE(USART1));
-        LL_USART_TransmitData8(USART1, (uint8_t)buffer[i]);
+        while (LL_USART_IsActiveFlag_TXE(USART1) == 0U) {
+            /* 送信レジスタ空き待ち */
+        }
+        LL_USART_TransmitData8(USART1, (uint8_t)s_dbg_buf[i]);
     }
 }
-#endif // DEBUG_PRINTF_USE
+#endif
 
 static void APP_DmaConfig(void)
 {
@@ -268,56 +276,39 @@ void APP_TransferErrorCallback(void)
   */
 static void APP_SystemClockConfig(void)
 {
-    volatile ErrorStatus pll_init_status;
-
-#if 0
-    uint32_t fact_hsi_trim_val;
-    uint32_t reg;
-
-    // [工場出荷時のHSIのトリム値を読み出し]
-    fact_hsi_trim_val = REG_READ_DWORD(0x1FFF0FA0, 0) & 0x00001FFF;
-    reg = READ_REG(RCC->ICSCR);
-    reg = reg & ~0x00001FFF;
-    reg = reg | fact_hsi_trim_val;
-    WRITE_REG(RCC->ICSCR, reg);
-#endif
+    ErrorStatus pll_status;
 
     LL_RCC_HSI_Enable();
-
 #if (HSI_FREQ == 24000000) || (HSI_FREQ == 48000000)
-    // [内部RCクロックのHSIを8MHzから24MHzに変更]
     LL_RCC_HSI_SetCalibFreq(LL_RCC_HSICALIBRATION_24MHz);
 #endif
-
-    while(LL_RCC_HSI_IsReady() != 1)
-    {
+    while (LL_RCC_HSI_IsReady() != 1U) {
         NOP();
     }
 
-    // [HSI@24MHzをPLLで48MHzに逓倍]
-    // ※PLLはx2の2逓倍固定
-    pll_init_status = LL_PLL_ConfigSystemClock_HSI(&UTILS_ClkInitStruct);
-    LL_Init1msTick(HSI_FREQ);
-    LL_SetSystemCoreClock(HSI_FREQ);
+#if (HSI_FREQ == 48000000)
+    /* HSI 24MHz -> PLL x2 = 48MHz（Flash Latency設定含む） */
+    pll_status = LL_PLL_ConfigSystemClock_HSI(&UTILS_ClkInitStruct);
+    if (pll_status != SUCCESS) {
+        APP_ErrorHandler();
+    }
+    LL_Init1msTick(48000000U);
+    LL_SetSystemCoreClock(48000000U);
+#else
     LL_RCC_SetAHBPrescaler(LL_RCC_SYSCLK_DIV_1);
     LL_RCC_SetSysClkSource(LL_RCC_SYS_CLKSOURCE_HSISYS);
 
-    while(LL_RCC_GetSysClkSource() != LL_RCC_SYS_CLKSOURCE_STATUS_HSISYS)
-    {
+    while (LL_RCC_GetSysClkSource() != LL_RCC_SYS_CLKSOURCE_STATUS_HSISYS) {
         NOP();
     }
 
-    /* Set APB1 prescaler*/
     LL_RCC_SetAPB1Prescaler(LL_RCC_APB1_DIV_1);
     LL_Init1msTick(HSI_FREQ);
-
-    /* Update system clock global variable SystemCoreClock (can also be updated by calling SystemCoreClockUpdate function) */
     LL_SetSystemCoreClock(HSI_FREQ);
+#endif
 
-    // 内蔵RCレゾネータのLSI(32.768KHz)を有効
     LL_RCC_LSI_Enable();
-    while(LL_RCC_LSI_IsReady() == 0)
-    {
+    while (LL_RCC_LSI_IsReady() == 0U) {
         NOP();
     }
 }
@@ -490,100 +481,91 @@ static void APP_UpadateRtcDateStruct(void)
   */
 static void APP_ConfigUsart(USART_TypeDef *USARTx)
 {
-    /*Enable clock, initialize pins, enable NVIC interrupt*/
+    LL_GPIO_InitTypeDef gpio_init = {0};
+    LL_USART_InitTypeDef usart_init = {0};
 
-    /*Enable GPIOA clock*/
     LL_IOP_GRP1_EnableClock(LL_IOP_GRP1_PERIPH_GPIOA);
-    /*Enable USART1 clock*/
     LL_APB1_GRP2_EnableClock(LL_APB1_GRP2_PERIPH_USART1);
 
-    /*GPIOA configuration*/
-    LL_GPIO_InitTypeDef GPIO_InitStruct = {0};
-    /*Select pin 2*/
-    GPIO_InitStruct.Pin = LL_GPIO_PIN_2;
-    /* Select alternate function mode */
-    GPIO_InitStruct.Mode = LL_GPIO_MODE_ALTERNATE;
-    /* Select output speed */
-    GPIO_InitStruct.Speed = LL_GPIO_SPEED_FREQ_VERY_HIGH;
-    /* Select push-pull output mode */
-    GPIO_InitStruct.OutputType = LL_GPIO_OUTPUT_PUSHPULL;
-    /*Pull-up*/
-    GPIO_InitStruct.Pull = LL_GPIO_PULL_UP;
-    /* Select USART1 function */
-    GPIO_InitStruct.Alternate = LL_GPIO_AF1_USART1;
-    /* Initialize GPIOA */
-    LL_GPIO_Init(GPIOA,&GPIO_InitStruct);
+    /* PA2: TX, PA3: RX */
+    gpio_init.Pin        = LL_GPIO_PIN_2 | LL_GPIO_PIN_3;
+    gpio_init.Mode       = LL_GPIO_MODE_ALTERNATE;
+    gpio_init.Speed      = LL_GPIO_SPEED_FREQ_VERY_HIGH;
+    gpio_init.OutputType = LL_GPIO_OUTPUT_PUSHPULL;
+    gpio_init.Pull       = LL_GPIO_PULL_UP;
+    gpio_init.Alternate  = LL_GPIO_AF1_USART1;
+    LL_GPIO_Init(GPIOA, &gpio_init);
 
-    /*Select pin 3*/
-    GPIO_InitStruct.Pin = LL_GPIO_PIN_3;
-    /* Select USART1 function */
-    GPIO_InitStruct.Alternate = LL_GPIO_AF1_USART1;
-    /* Initialize GPIOA */
-    LL_GPIO_Init(GPIOA,&GPIO_InitStruct);
+    LL_USART_DisableSCLKOutput(USARTx);
 
-    /*Set USART1 interrupt priority*/
-    NVIC_SetPriority(USART1_IRQn,0);
+    usart_init.BaudRate            = 115200U;
+    usart_init.DataWidth           = LL_USART_DATAWIDTH_8B;
+    usart_init.StopBits            = LL_USART_STOPBITS_1;
+    usart_init.Parity              = LL_USART_PARITY_NONE;
+    usart_init.TransferDirection   = LL_USART_DIRECTION_TX_RX;
+    usart_init.HardwareFlowControl = LL_USART_HWCONTROL_NONE;
+    usart_init.OverSampling        = LL_USART_OVERSAMPLING_16;
+    if (LL_USART_Init(USARTx, &usart_init) != SUCCESS) {
+        APP_ErrorHandler();
+    }
 
-    /*Enable USART1 interrupt*/
-    NVIC_EnableIRQ(USART1_IRQn);
-
-    /*Configure USART*/
-    LL_USART_InitTypeDef USART_InitStruct = {0};
-    /*Set baud rate*/
-    USART_InitStruct.BaudRate = 115200;
-    /*Set data width*/
-    USART_InitStruct.DataWidth = LL_USART_DATAWIDTH_8B;
-    /* Set stop bits */
-    USART_InitStruct.StopBits = LL_USART_STOPBITS_1;
-    /* Set parity */
-    USART_InitStruct.Parity = LL_USART_PARITY_NONE;
-    USART_InitStruct.TransferDirection = LL_USART_DIRECTION_TX_RX;
-    USART_InitStruct.HardwareFlowControl = LL_USART_HWCONTROL_NONE;
-    USART_InitStruct.OverSampling = LL_USART_OVERSAMPLING_16;
-    /* Initialize USART */
-    LL_USART_Init(USARTx, &USART_InitStruct);
-
-    /* Configure as full duplex asynchronous mode */
     LL_USART_ConfigAsyncMode(USARTx);
-
-    // 割り込み有効化
-    LL_USART_EnableIT_RXNE(USARTx);
-    // LL_USART_EnableIT_TXE(USARTx);
-
-    /* Configure auto baud rate detection */
-    // LL_USART_SetAutoBaudRateMode(USARTx, LL_USART_AUTOBAUDRATE_ONFALLINGEDGE);
-    // LL_USART_EnableAutoBaudRate(USARTx);
-
-    /* Enable UART module */
     LL_USART_Enable(USARTx);
+
+    /* 有効化後に残存フラグをクリアしてから割り込み許可 */
+    LL_USART_ClearFlag_ORE(USARTx);
+    LL_USART_EnableIT_RXNE(USARTx);
+    NVIC_SetPriority(USART1_IRQn, 0U);
+    NVIC_EnableIRQ(USART1_IRQn);
 }
 
 /**
-  * @brief  USART interrupt callback function
-  * @param  USARTx：USART module, can be USART1
-  * @retval None
-  */
+ * @brief UART割り込みハンドラ
+ * @param USARTx UARTポインタ
+ */
 void APP_UsartIRQCallback(USART_TypeDef *USARTx)
 {
-    uint8_t tmp;
+    uint8_t rx_data;
+    uint32_t is_rxne;
+    uint32_t is_rxne_it;
 
-    if ((LL_USART_IsActiveFlag_RXNE(USARTx) != RESET) && (LL_USART_IsEnabledIT_RXNE(USARTx) != RESET))
+    /* エラーフラグ(ORE/FE/NE/PE)が立っている場合は SR->DR 読み出しでクリア */
+    if ((LL_USART_IsActiveFlag_ORE(USARTx) != 0U) ||
+        (LL_USART_IsActiveFlag_FE(USARTx)  != 0U) ||
+        (LL_USART_IsActiveFlag_NE(USARTx)  != 0U) ||
+        (LL_USART_IsActiveFlag_PE(USARTx)  != 0U))
     {
-        tmp = LL_USART_ReceiveData8(USARTx);
+        LL_USART_ClearFlag_ORE(USARTx);
+        return;
+    }
 
-        if ( ((tmp >= '0') && (tmp <= '9')) || // 数字か
-            ((tmp >= 'a') && (tmp <= 'z')) ||  // 小文字か
-            ((tmp >= 'A') && (tmp <= 'Z')) ||  // 大文字か
-            (tmp == ' ') || (tmp == '!') || (tmp == '?') || (tmp == '#')
-            )
-        {
-            g_uart_rx_buf[g_idx_uart_rx_buf]= tmp;
-            g_idx_uart_rx_buf = (g_idx_uart_rx_buf + 1) % UART_BUF_SIZE;
+    is_rxne    = LL_USART_IsActiveFlag_RXNE(USARTx);
+    is_rxne_it = LL_USART_IsEnabledIT_RXNE(USARTx);
+
+    if ((is_rxne != 0U) && (is_rxne_it != 0U)) {
+        rx_data = LL_USART_ReceiveData8(USARTx);
+
+        /* メイン側で未処理の間はバッファを保護（DR読み出し済みなのでRXNEはクリアされる） */
+        if (g_uart_rx_done_flg != false) {
+            return;
         }
-        else if (tmp == '\r' || tmp == '\n' || tmp == '\0') {
-            g_uart_rx_done_flg = true;
+
+        if (((rx_data >= '0') && (rx_data <= '9')) ||
+            ((rx_data >= 'a') && (rx_data <= 'z')) ||
+            ((rx_data >= 'A') && (rx_data <= 'Z')) ||
+            (rx_data == ' ') || (rx_data == '!') || (rx_data == '?') || (rx_data == '#'))
+        {
+            if (g_idx_uart_rx_buf < (UART_BUF_SIZE - 1U)) {
+                g_uart_rx_buf[g_idx_uart_rx_buf] = rx_data;
+                g_idx_uart_rx_buf++;
+            }
+        } else if ((rx_data == '\r') || (rx_data == '\n') || (rx_data == '\0')) {
+            if (g_idx_uart_rx_buf > 0U) {
+                g_uart_rx_buf[g_idx_uart_rx_buf] = '\0';
+                g_uart_rx_done_flg = true;
+            }
         } else {
-            // その他の文字は無視
+            /* その他の文字は無視 */
         }
     }
 }
@@ -641,6 +623,42 @@ void APP_LPTIMCallback(void)
     // LPTIM再起動
     APP_ConfigLPTIMOneShot();
 }
+
+/**
+  * @brief  This function is executed in case of error occurrence.
+  * @param  None
+  * @retval None
+  */
+void APP_ErrorHandler(void)
+{
+    /* infinite loop */
+    while (1)
+    {
+        NOP();
+    }
+}
+
+#ifdef  USE_FULL_ASSERT
+/**
+  * @brief  Reports the name of the source file and the source line number
+  *         where the assert_param error has occurred.
+  * @param  file: pointer to the source file name
+  * @param  line: assert_param error line source number
+  * @retval None
+  */
+void assert_failed(uint8_t *file, uint32_t line)
+{
+    DBG_PRINTF("Wrong parameters value: file %s on line %d\r\n", file, line);
+
+    while (1)
+    {
+        NOP();
+    }
+}
+#endif /* USE_FULL_ASSERT */
+
+// -----------------------------------------------------------
+// [メイン関数]
 
 /**
   * @brief  メイン関数
@@ -719,36 +737,4 @@ int main(void)
         app_main(); // アプリメイン
     }
 }
-
-/**
-  * @brief  This function is executed in case of error occurrence.
-  * @param  None
-  * @retval None
-  */
-void APP_ErrorHandler(void)
-{
-    /* infinite loop */
-    while (1)
-    {
-        NOP();
-    }
-}
-
-#ifdef  USE_FULL_ASSERT
-/**
-  * @brief  Reports the name of the source file and the source line number
-  *         where the assert_param error has occurred.
-  * @param  file: pointer to the source file name
-  * @param  line: assert_param error line source number
-  * @retval None
-  */
-void assert_failed(uint8_t *file, uint32_t line)
-{
-    DBG_PRINTF("Wrong parameters value: file %s on line %d\r\n", file, line);
-
-    while (1)
-    {
-        NOP();
-    }
-}
-#endif /* USE_FULL_ASSERT */
+// -----------------------------------------------------------

@@ -45,6 +45,11 @@ extern "C" {
 // #define HSI_FREQ            24000000
 #define HSI_FREQ            48000000
 
+extern uint32_t SystemCoreClock;
+extern volatile bool g_uart_rx_done_flg;
+extern volatile uint8_t g_uart_rx_buf[];
+extern volatile uint8_t g_idx_uart_rx_buf;
+
 extern void APP_TransferCompleteCallback(void);
 extern void APP_TransferErrorCallback(void);
 extern void APP_LPTIMCallback(void);

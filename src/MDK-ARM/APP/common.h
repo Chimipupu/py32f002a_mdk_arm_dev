@@ -20,28 +20,10 @@
 #include "py32f0xx.h"
 
 // -----------------------------------------------------------
-// NOP
-__attribute__( ( always_inline ) ) static inline void NOP(void)
-{
-    __asm__ __volatile__("nop");
-}
-
-// 割り込み禁止
-__attribute__( ( always_inline ) ) static inline void _DI(void)
-{
-    __asm__ __volatile__("cpsid i");
-}
-
-// 割り込み許可
-__attribute__( ( always_inline ) ) static inline void _EI(void)
-{
-    __asm__ __volatile__("cpsie i");
-}
-// -----------------------------------------------------------
 // [コンパイルスイッチ]
 
 // (DEBUG)デバッグ用printf()
-// #define DEBUG_PRINTF_USE
+#define DEBUG_PRINTF_USE
 
 #if defined(DEBUG_PRINTF_USE)
     void DBG_UART_PRINTF(const char *p_format, ...);
@@ -50,7 +32,7 @@ __attribute__( ( always_inline ) ) static inline void _EI(void)
     #define DBG_PRINTF(...)    ((void)0)
 #endif
 // -----------------------------------------------------------
-#define UART_BUF_SIZE  128
+#define UART_BUF_SIZE  256
 
 #define UINT_8_MAX     255
 #define UINT_16_MAX    65535
@@ -70,6 +52,24 @@ __attribute__( ( always_inline ) ) static inline void _EI(void)
 #define REG_BIT_CLR(reg, bit)               ((reg) &= ~(1UL << (bit))) // レジスタのビットをクリア
 #define REG_BIT_TGL(reg, bit)               ((reg) ^=  (1UL << (bit))) // レジスタのビットをトグル
 #define REG_BIT_CHK(reg, bit)               ((reg) &   (1UL << (bit))) // レジスタのビットチェック
+
+// NOP
+__attribute__( ( always_inline ) ) static inline void NOP(void)
+{
+    __asm__ __volatile__("nop");
+}
+
+// 割り込み禁止
+__attribute__( ( always_inline ) ) static inline void _DI(void)
+{
+    __asm__ __volatile__("cpsid i");
+}
+
+// 割り込み許可
+__attribute__( ( always_inline ) ) static inline void _EI(void)
+{
+    __asm__ __volatile__("cpsie i");
+}
 
 #define I2C_ADDRESS        0xA0     /* Local/Slave address */
 #define I2C_SPEEDCLOCK     100000   /* Communication speed 100K */

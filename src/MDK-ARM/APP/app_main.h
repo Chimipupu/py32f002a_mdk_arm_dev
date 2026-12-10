@@ -17,7 +17,7 @@
 // -----------------------------------------------------------
 // [コンパイルスイッチ]
 // NOTE: UARTでのprintf()用　※ただこれはROMを7KBも食う大食い
-// #define DEBUG_UART_USE
+#define DEBUG_UART_USE
 // -----------------------------------------------------------
 void app_main_init(void);
 void app_main(void);
