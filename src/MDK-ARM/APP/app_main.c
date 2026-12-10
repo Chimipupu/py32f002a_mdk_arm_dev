@@ -3,15 +3,13 @@
  * @author Chimipupu(https://github.com/Chimipupu)
  * @brief アプリメイン
  * @version 0.1
- * @date 2025-08-23
- * 
- * @copyright Copyright (c) 2025 Chimipupu All Rights Reserved.
- * 
+ * @date 2026-12-11
+ * @copyright Copyright (c) 2026 Chimipupu All Rights Reserved.
  */
 
 #include "app_main.h"
 
-// --------------------------------
+// -----------------------------------------------------------
 // C Std library
 #include <stdint.h>
 #include <string.h>
@@ -30,7 +28,7 @@
 #include "state_machine.h"
 #include "debug_test.h"
 
-// --------------------------------
+// -----------------------------------------------------------
 extern uint32_t SystemCoreClock;
 extern bool g_uart_rx_done_flg;
 extern volatile uint8_t g_uart_rx_buf[];
@@ -60,45 +58,49 @@ const uint8_t g_dbg_cmd_tbl_size = sizeof(g_dbg_cmd_tbl) / sizeof(dbg_cmd_t);
 const uint8_t g_pw_tbl[] = {0x21, 0x50, 0x57, 0x3F};
 
 static void dbg_cmd_exec(uint8_t *p_buf);
-// --------------------------------
+#endif // DEBUG_UART_USE
+
+// -----------------------------------------------------------
+
+#ifdef DEBUG_UART_USE
 static void cmd_help(uint8_t *p_arg)
 {
     uint8_t i;
 
-    DBG_UART_PRINTF("PY32F002A Develop F/W Ver 0.1\r\n");
-    DBG_UART_PRINTF("Chimipupu(https://github.com/Chimipupu)\r\n");
-    DBG_UART_PRINTF("Copyright (c) 2025 Chimipupu All Rights Reserved.\r\n");
-    DBG_UART_PRINTF("[DEBUG] Clock: %d MHz\r\n", SystemCoreClock / 1000000);
-    DBG_UART_PRINTF("[DEBUG] Flash: 16(32) KB, SRAM: 3(4) KB\r\n");
-    DBG_UART_PRINTF("Available Commands: %d\r\n", g_dbg_cmd_tbl_size);
+    DBG_PRINTF("PY32F002A Develop F/W Ver 0.1\r\n");
+    DBG_PRINTF("Chimipupu(https://github.com/Chimipupu)\r\n");
+    DBG_PRINTF("Copyright (c) 2025 Chimipupu All Rights Reserved.\r\n");
+    DBG_PRINTF("[DEBUG] Clock: %d MHz\r\n", SystemCoreClock / 1000000);
+    DBG_PRINTF("[DEBUG] Flash: 16(32) KB, SRAM: 3(4) KB\r\n");
+    DBG_PRINTF("Available Commands: %d\r\n", g_dbg_cmd_tbl_size);
 
     for(i = 0; i < g_dbg_cmd_tbl_size; i++)
     {
-        DBG_UART_PRINTF("No.%d: %s\r\n", i, g_dbg_cmd_tbl[i].p_cmd_str);
+        DBG_PRINTF("No.%d: %s\r\n", i, g_dbg_cmd_tbl[i].p_cmd_str);
     }
 }
 
 static void cmd_rst(uint8_t *p_arg)
 {
-    DBG_UART_PRINTF("[DEBUG] System Reset\r\n");
+    DBG_PRINTF("[DEBUG] System Reset\r\n");
     NVIC_SystemReset();
 }
 
 static void cmd_cls(uint8_t *p_arg)
 {
     // ANSIエスケープシーケンスで画面クリア
-    DBG_UART_PRINTF("\033[2J\033[H");
+    DBG_PRINTF("\033[2J\033[H");
 }
 
 static void cmd_dbg(uint8_t *p_arg)
 {
-    DBG_UART_PRINTF("[DEBUG] DBG Command\r\n");
+    DBG_PRINTF("[DEBUG] DBG Command\r\n");
     // TODO:
 }
 
 static void cmd_reg(uint8_t *p_arg)
 {
-    DBG_UART_PRINTF("[DEBUG] REG Command\r\n");
+    DBG_PRINTF("[DEBUG] REG Command\r\n");
     // TODO:
 }
 
@@ -131,8 +133,8 @@ static void dbg_cmd_exec(uint8_t *p_buf)
     {
         if (strcmp(p_cmd, (char *)g_dbg_cmd_tbl[i].p_cmd_str) == 0)
         {
-            // DBG_UART_PRINTF("[DEBUG] cmd: %s\r\n", p_cmd);
-            // DBG_UART_PRINTF("[DEBUG] arg: %s\r\n", p_arg ? p_arg : "None");
+            // DBG_PRINTF("[DEBUG] cmd: %s\r\n", p_cmd);
+            // DBG_PRINTF("[DEBUG] arg: %s\r\n", p_arg ? p_arg : "None");
 
             // コマンド実行
             if(p_arg == NULL) {
@@ -140,26 +142,25 @@ static void dbg_cmd_exec(uint8_t *p_buf)
             } else {
                 g_dbg_cmd_tbl[i].p_callback((uint8_t *)p_arg);
             }
-            DBG_UART_PRINTF("\n> ");
+            DBG_PRINTF("\n> ");
             break;
         }
     }
 }
 #endif // DEBUG_UART_USE
 
-// --------------------------------
+// -----------------------------------------------------------
 
 /**
  * @brief アプリメイン初期化
- * 
  */
 void app_main_init(void)
 {
     // I2Cスレーブレジスタ初期化
-    // i2c_s_reg_init();
+    i2c_s_reg_init();
 
     // ステートマシーン初期化
-    // sm_init();
+    sm_init();
 
 #ifdef DEBUG_TEST
     dbg_test_init();
@@ -168,7 +169,6 @@ void app_main_init(void)
 
 /**
  * @brief アプリメイン
- * 
  */
 void app_main(void)
 {
@@ -178,7 +178,7 @@ void app_main(void)
     dbg_test_main();
 #endif // DEBUG_TEST
 
-#ifdef DEBUG_UART_USE
+#if 0
     // コマンド処理
     if(g_uart_rx_done_flg == true)
     {
@@ -188,8 +188,8 @@ void app_main(void)
             if (strncmp((char *)&g_uart_rx_buf[0], (char *)g_pw_tbl, sizeof(g_pw_tbl)) == 0)
             {
                 s_pw_auth_flg = true;
-                DBG_UART_PRINTF("[DEBUG] Password Auth Success!\r\n");
-                DBG_UART_PRINTF("\n> ");
+                DBG_PRINTF("[DEBUG] Password Auth Success!\r\n");
+                DBG_PRINTF("\n> ");
             }
             else
             {
@@ -208,5 +208,5 @@ void app_main(void)
 #endif // DEBUG_UART_USE
 
     // ステートマシーン メイン
-    // sm_main();
+    sm_main();
 }

@@ -3,11 +3,10 @@
  * @author Chimipupu(https://github.com/Chimipupu)
  * @brief  PY32F002A メイン
  * @version 0.1
- * @date 2025-09-28
- *
- * @copyright Copyright (c) 2025 Chimipupu All Rights Reserved.
+ * @date 2026-12-11
+ * @copyright Copyright (c) 2026 Chimipupu All Rights Reserved.
  */
-/* Includes ------------------------------------------------------------------*/
+
 #include "main.h"
 #include "common.h"
 #include "app_main.h"
@@ -18,11 +17,10 @@
 #include <stdbool.h>
 #include <stdarg.h>
 
-/* Private define ------------------------------------------------------------*/
+// -----------------------------------------------------------
 #define LPTIM_CLOCK_SRC_LSI
 #define RTC_ASYNCH_PREDIV        ((uint32_t)0x7FFF)
 
-/* Private variables ---------------------------------------------------------*/
 const uint8_t g_lptim_irq_str[]  = "LPTIM IRQ!\r\n";
 const uint8_t g_rtc_alarm[]      = "RTC Alarm!\r\n";
 const uint8_t g_dma_src_str[]    = "PY32F002A DMA Test Str : ABCDEF";
@@ -75,7 +73,6 @@ volatile static bool s_is_lptim_irq = false;
 volatile static uint8_t s_hsi_freq = 0;
 volatile static uint8_t s_pll_freq = 0;
 
-/* Private function prototypes -----------------------------------------------*/
 static void APP_SystemClockConfig(void);
 static void APP_ConfigUsart(USART_TypeDef *USARTx);
 static void APP_DmaConfig(void);
@@ -90,10 +87,11 @@ static void APP_ConfigRtcDate(uint8_t ,uint8_t , uint8_t);
 static void APP_ShowRtcCalendar(void);
 static void APP_UpadateRtcTimeStruct(void);
 static void APP_UpadateRtcDateStruct(void);
+// -----------------------------------------------------------
 
+#if defined(DEBUG_PRINTF_USE)
 void DBG_UART_PRINTF(const char *format, ...)
 {
-#ifdef DEBUG_PRINTF_USE
     char buffer[256];
     va_list args;
     int len;
@@ -107,8 +105,8 @@ void DBG_UART_PRINTF(const char *format, ...)
         while (!LL_USART_IsActiveFlag_TXE(USART1));
         LL_USART_TransmitData8(USART1, (uint8_t)buffer[i]);
     }
-#endif // DEBUG_PRINTF_USE
 }
+#endif // DEBUG_PRINTF_USE
 
 static void APP_DmaConfig(void)
 {
@@ -592,7 +590,6 @@ void APP_UsartIRQCallback(USART_TypeDef *USARTx)
 
 /**
  * @brief 低消費電力タイマーLPTIMのクロック設定関数
- * 
  */
 static void APP_LPTIMClockconf(void)
 {
@@ -604,7 +601,6 @@ static void APP_LPTIMClockconf(void)
 
 /**
  * @brief 低電力タイマLPTIMの初期化
- * 
  */
 static void APP_ConfigLPTIMOneShot(void)
 {
@@ -635,7 +631,6 @@ static void APP_ConfigLPTIMOneShot(void)
 
 /**
  * @brief 低消費電力タイマーLPTIM割り込みハンドラ コールバック関数
- * 
  */
 void APP_LPTIMCallback(void)
 {
@@ -667,7 +662,6 @@ int main(void)
     // UART初期化
     APP_ConfigUsart(USART1);
 
-#if 0
     // I2C初期化
     APP_ConfigI2cSlave();
 
@@ -696,26 +690,22 @@ int main(void)
     rtc_alarm_config.AlarmTime.Minutes    = 3;
     rtc_alarm_config.AlarmTime.Seconds    = 0;
     APP_ConfigRtcAlarm(&rtc_alarm_config);
-#endif
 
     // アプリ初期化
     app_main_init();
 
-    DBG_UART_PRINTF("PY32F002A Develop By Chimipupu\r\n");
-    DBG_UART_PRINTF("HSI = %d MHz, PLL Freq = %d MHz\r\n", s_hsi_freq, s_pll_freq);
+    DBG_PRINTF("PY32F002A Develop By Chimipupu\r\n");
+    DBG_PRINTF("HSI = %d MHz, PLL Freq = %d MHz\r\n", s_hsi_freq, s_pll_freq);
 
-#if 0
     // 起動からの時間(秒単位)
-    DBG_UART_PRINTF("Execution Time : %d sec\r\n", s_lptim_cnt);
+    DBG_PRINTF("Execution Time : %d sec\r\n", s_lptim_cnt);
 
     // RTCの時刻表示
     APP_ShowRtcCalendar();
-    DBG_UART_PRINTF("%s\r\n", aShowTime);
-#endif
+    DBG_PRINTF("%s\r\n", aShowTime);
 
     while (1)
     {
-#if 0
         // LPTIMチェック
         if(s_is_lptim_irq != false) {
             s_is_lptim_irq = false;
@@ -725,9 +715,8 @@ int main(void)
         if(g_is_rtc_alarm != false) {
             g_is_rtc_alarm = false;
         }
-#endif
-        // アプリメイン
-        app_main();
+
+        app_main(); // アプリメイン
     }
 }
 
@@ -755,14 +744,11 @@ void APP_ErrorHandler(void)
   */
 void assert_failed(uint8_t *file, uint32_t line)
 {
-    /* User can add his own implementation to report the file name and line number,
-        for example: DBG_UART_PRINTF("Wrong parameters value: file %s on line %d\r\n", file, line) */
-    /* infinite loop */
+    DBG_PRINTF("Wrong parameters value: file %s on line %d\r\n", file, line);
+
     while (1)
     {
         NOP();
     }
 }
 #endif /* USE_FULL_ASSERT */
-
-/************************ (C) COPYRIGHT Puya *****END OF FILE****/

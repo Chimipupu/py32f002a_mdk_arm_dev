@@ -3,13 +3,10 @@
  * @author Chimipupu(https://github.com/Chimipupu)
  * @brief  PY32F002A メイン
  * @version 0.1
- * @date 2025-08-23
- * 
- * @copyright Copyright (c) 2025 Chimipupu All Rights Reserved.
- * 
+ * @date 2026-12-11
+ * @copyright Copyright (c) 2026 Chimipupu All Rights Reserved.
  */
 
-/* Define to prevent recursive inclusion -------------------------------------*/
 #ifndef __MAIN_H
 #define __MAIN_H
 
@@ -17,15 +14,6 @@
 extern "C" {
 #endif
 
-// #define HSI_FREQ             8000000
-// #define HSI_FREQ            24000000
-#define HSI_FREQ            48000000
-
-extern void APP_TransferCompleteCallback(void);
-extern void APP_TransferErrorCallback(void);
-extern void APP_LPTIMCallback(void);
-
-/* Includes ------------------------------------------------------------------*/
 #include <stdio.h>
 #include <stdint.h>
 #include <string.h>
@@ -48,24 +36,25 @@ extern void APP_LPTIMCallback(void);
 #include "py32f0xx_ll_lptim.h"
 #include "py32f0xx_ll_rtc.h"
 
+// -----------------------------------------------------------
 #if defined(USE_FULL_ASSERT)
 #include "py32_assert.h"
 #endif /* USE_FULL_ASSERT */
 
-/* Private includes ----------------------------------------------------------*/
-/* Exported types ------------------------------------------------------------*/
-/* Exported constants --------------------------------------------------------*/
-/* Exported macro ------------------------------------------------------------*/
-/* Exported functions prototypes ---------------------------------------------*/
-void DBG_UART_PRINTF(const char *format, ...);
+// #define HSI_FREQ             8000000
+// #define HSI_FREQ            24000000
+#define HSI_FREQ            48000000
+
+extern void APP_TransferCompleteCallback(void);
+extern void APP_TransferErrorCallback(void);
+extern void APP_LPTIMCallback(void);
+
 void APP_ErrorHandler(void);
 void APP_UsartIRQCallback(USART_TypeDef *USARTx);
-/* Private defines -----------------------------------------------------------*/
+// -----------------------------------------------------------
 
 #ifdef __cplusplus
 }
 #endif
 
 #endif /* __MAIN_H */
-
-/************************ (C) COPYRIGHT Puya *****END OF FILE****/

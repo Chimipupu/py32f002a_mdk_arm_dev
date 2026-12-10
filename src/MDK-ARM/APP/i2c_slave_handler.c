@@ -3,15 +3,14 @@
  * @author Chimipupu(https://github.com/Chimipupu)
  * @brief I2Cスレーブ割り込みハンドラ
  * @version 0.1
- * @date 2025-11-29
- *
- * @copyright Copyright (c) 2025 Chimipupu All Rights Reserved.
- *
+ * @date 2026-12-11
+ * @copyright Copyright (c) 2026 Chimipupu All Rights Reserved.
  */
 
 #include "common.h"
 #include "py32f0xx_ll_i2c.h"
 
+// -----------------------------------------------------------
 extern volatile uint8_t *p_i2c_slave_buf;
 extern volatile uint16_t g_i2c_slave_cnt;
 extern volatile uint32_t g_i2c_slave_state;
@@ -24,11 +23,14 @@ static bool is_addr_int = false;
 
 // 要求アドレス取得有無
 static bool is_req_addr = false;
+// -----------------------------------------------------------
+// [Static関数]
 
-static void I2C_Slave_IRQ_Callback(void);
-static void I2C_Slave_IRQ_Callback_NACK(void);
-
-static void I2C_Slave_IRQ_Callback(void)
+// -----------------------------------------------------------
+/**
+ * @brief I2Cスレーブ割り込みハンドラ
+ */
+void I2C1_IRQHandler(void)
 {
     static uint8_t *p_buf = NULL;
     volatile uint8_t dmmy;
@@ -112,10 +114,7 @@ static void I2C_Slave_IRQ_Callback(void)
             // TODO:
         }
     }
-}
 
-static void I2C_Slave_IRQ_Callback_NACK(void)
-{
     if ((LL_I2C_IsActiveFlag_AF(I2C1) == 1) && (LL_I2C_IsEnabledIT_ERR(I2C1) == 1))
     {
         if ((g_i2c_slave_cnt == 0) && (g_i2c_slave_state == I2C_STATE_BUSY_TX))
@@ -132,13 +131,4 @@ static void I2C_Slave_IRQ_Callback_NACK(void)
         }
     }
 }
-
-/**
- * @brief I2Cスレーブ割り込みハンドラ
- *
- */
-void I2C1_IRQHandler(void)
-{
-    I2C_Slave_IRQ_Callback();
-    I2C_Slave_IRQ_Callback_NACK();
-}
+// -----------------------------------------------------------

@@ -3,21 +3,21 @@
  * @author Chimipupu(https://github.com/Chimipupu)
  * @brief ステートマシーンのヘッダ
  * @version 0.1
- * @date 2025-11-21
- * 
- * @copyright Copyright (c) 2025 Chimipupu All Rights Reserved.
- * 
+ * @date 2026-12-11
+ * @copyright Copyright (c) 2026 Chimipupu All Rights Reserved.
  */
 
 #include "state_machine.h"
 #include "common.h"
 #include "i2c_s_reg.h"
 
+// -----------------------------------------------------------
 static e_state_machine s_state = SM_INIT;
+
+// -----------------------------------------------------------
 
 /**
  * @br1ef ステートマシーン初期化
- * 
  */
 void sm_init(void)
 {
@@ -26,7 +26,6 @@ void sm_init(void)
 
 /**
  * @brief ステートマシーン メイン
- * 
  */
 void sm_main(void)
 {
@@ -60,7 +59,6 @@ void sm_main(void)
 
         // アイドル状態
         case SM_IDLE:
-        default:
             // SM_PROC_REQレジスタをポーリング
             reg = i2c_s_reg_read(REG_SM_PROC_REQ);
             if(reg) {
@@ -69,3 +67,4 @@ void sm_main(void)
             break;
     }
 }
+// -----------------------------------------------------------

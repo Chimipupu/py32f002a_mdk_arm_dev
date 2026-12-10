@@ -3,9 +3,9 @@
  * @author Chimipupu(https://github.com/Chimipupu)
  * @brief ステートマシーンのヘッダ
  * @version 0.1
- * @date 2025-11-21
+ * @date 2026-12-11
  * 
- * @copyright Copyright (c) 2025 Chimipupu All Rights Reserved.
+ * @copyright Copyright (c) 2026 Chimipupu All Rights Reserved.
  * 
  */
 
@@ -17,6 +17,7 @@
 #include <string.h>
 #include <stdbool.h>
 
+// -----------------------------------------------------------
 typedef enum {
     SM_INIT = 0x00, // 初期化状態
     SM_IDLE,        // アイドル状態
@@ -27,5 +28,6 @@ typedef enum {
 
 void sm_init(void);
 void sm_main(void);
+// -----------------------------------------------------------
 
 #endif // STATE_MACHINE_H
